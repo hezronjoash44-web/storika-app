@@ -1,0 +1,133 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import csrf_field, status_pill %}
+{% block title %}Wanunuzi na Malipo — Storika Usimamizi{% endblock %}
+{% block heading %}Wanunuzi na Malipo{% endblock %}
+
+{% block heading_actions %}
+<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.buyers') }}{% if base_qs %}?{{ base_qs }}&{% else %}?{% endif %}export=csv">
+  Pakua CSV
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form class="admin-filter" method="get" action="{{ url_for('admin.buyers') }}">
+    <label class="field-inline grow">
+      <span>Tafuta</span>
+      <input type="search" name="q" value="{{ args.get('q','') }}" placeholder="Namba, kumbukumbu ya oda au namba ya muamala">
+    </label>
+    <label class="field-inline">
+      <span>Hadithi</span>
+      <select name="story">
+        <option value="">Hadithi zote</option>
+        {% for story in stories %}
+          <option value="{{ story.id }}" {{ "selected" if args.get('story') == story.id|string }}>{{ story.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field-inline">
+      <span>Hali</span>
+      <select name="status">
+        <option value="">Hali yoyote</option>
+        {% for status in ["successful", "pending", "failed", "expired"] %}
+          <option value="{{ status }}" {{ "selected" if args.get('status') == status }}>{{ status|status_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field-inline">
+      <span>Kuanzia</span>
+      <input type="date" name="from" value="{{ args.get('from','') }}">
+    </label>
+    <label class="field-inline">
+      <span>Hadi</span>
+      <input type="date" name="to" value="{{ args.get('to','') }}">
+    </label>
+    <button class="btn btn-primary btn-sm" type="submit">Chuja</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.buyers') }}">Weka upya</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>Malipo {{ pagination.total }}</h2>
+    <span class="muted small">Jumla iliyofanikiwa kwenye kichujio: <strong>{{ success_total|tzs }}</strong></span>
+  </div>
+
+  <div class="table-frame">
+    <table class="table table-buyers">
+      <thead>
+        <tr>
+          <th>Tarehe</th>
+          <th>Mnunuzi</th>
+          <th>Hadithi</th>
+          <th class="num">Kiasi</th>
+          <th>Hali</th>
+          <th class="actions-col">Vitendo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in pagination.items %}
+          {% set access = access_map.get(payment.phone ~ ':' ~ payment.story_id) %}
+          <tr>
+            <td>
+              <span class="nowrap">{{ payment.created_at|dt("%d %b %Y %H:%M") }}</span>
+              <div class="ref muted">{{ payment.order_reference }}</div>
+            </td>
+            <td>
+              <strong class="nowrap">{{ payment.phone|phone_fmt }}</strong>
+              <div class="muted small network-tag">
+                {% set logo = payment.network|network_logo %}
+                {% if logo %}<img src="{{ url_for('static', filename=logo) }}" alt="" decoding="async">{% endif %}
+                {{ payment.network|network_name }}
+              </div>
+            </td>
+            <td>{{ payment.story.title if payment.story else "—" }}</td>
+            <td class="num nowrap">{{ payment.amount|tzs }}</td>
+            <td>
+              {{ status_pill(payment.status) }}
+              <div class="small {{ 'muted' if not access else '' }}">
+                {% if access %}
+                  <span class="status status-{{ 'successful' if access.source == 'payment' else 'admin' }}">
+                    {{ "Ufikiaji: otomatiki" if access.source == "payment" else "Ufikiaji: kwa msimamizi" }}
+                  </span>
+                {% else %}
+                  Hakuna ufikiaji
+                {% endif %}
+              </div>
+            </td>
+            <td class="actions-col">
+              <div class="row-actions">
+                {% if payment.status == "pending" %}
+                  <form method="post" action="{{ url_for('admin.check_payment', payment_id=payment.id) }}">
+                    {{ csrf_field() }}
+                    <button class="btn btn-sm btn-ghost" type="submit">Angalia hali</button>
+                  </form>
+                {% endif %}
+                {% if not access and payment.story %}
+                  <form method="post" action="{{ url_for('admin.grant_from_payment', payment_id=payment.id) }}"
+                        data-confirm="Toa ufikiaji kwa {{ payment.phone|phone_fmt }} kwa “{{ payment.story.title }}”?">
+                    {{ csrf_field() }}
+                    <button class="btn btn-sm btn-accent" type="submit">Toa ufikiaji</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Hakuna malipo yanayolingana na vichujio hivi.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Kurasa za malipo">
+      {% if pagination.has_prev %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.buyers') }}{% if base_qs %}?{{ base_qs }}&{% else %}?{% endif %}page={{ pagination.prev_num }}">← Iliyotangulia</a>
+      {% endif %}
+      <span class="muted small">Ukurasa {{ pagination.page }} kati ya {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.buyers') }}{% if base_qs %}?{{ base_qs }}&{% else %}?{% endif %}page={{ pagination.next_num }}">Ijayo →</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

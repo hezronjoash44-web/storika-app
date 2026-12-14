@@ -1,0 +1,81 @@
+{% from "_macros.html" import cover %}
+{% from "_icons.html" import icon %}
+<div class="modal" id="payModal" data-story="{{ story.id }}"
+     data-read-url="{{ continue_url }}"
+     {% if modal_open %}data-auto-open="1"{% endif %} hidden>
+  <div class="modal-backdrop" data-close-pay></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="payTitle" tabindex="-1">
+    <button class="modal-close" type="button" data-close-pay aria-label="Funga dirisha la malipo">
+      {{ icon("x", 22) }}
+    </button>
+
+    <div class="pay-story">
+      <div class="pay-cover">{{ cover(story) }}</div>
+      <div class="pay-story-text">
+        <h2 id="payTitle">{{ story.title }}</h2>
+        <p class="byline">na {{ story.writer }}</p>
+        <p class="pay-amount">{{ story.price|tzs }}</p>
+        <p class="muted small">Malipo moja · yanafungua hadithi yote</p>
+      </div>
+    </div>
+
+    <form class="pay-form" id="payForm" novalidate>
+      <fieldset class="networks">
+        <legend>Chagua mtandao wako</legend>
+        <div class="network-grid">
+          {% for network in network_options %}
+            <label class="network">
+              <input type="radio" name="network" value="{{ network.name }}" {{ "checked" if loop.first }}>
+              <span class="network-tile">
+                <span class="network-logo">
+                  {% if network.logo %}
+                    <img src="{{ url_for('static', filename=network.logo) }}" alt="{{ network.name }} logo" decoding="async">
+                  {% else %}
+                    <span class="network-letter" aria-hidden="true">{{ network.name[:1] }}</span>
+                  {% endif %}
+                </span>
+                <span class="network-name">{{ network.name }}</span>
+                <span class="network-check" aria-hidden="true">{{ icon("check", 12) }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span class="field-label">Namba ya pesa kwa simu</span>
+        <input id="payPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+               placeholder="0712 345 678" value="{{ local_phone(phone) }}" required>
+        <span class="field-hint">Ombi litakuja kwenye simu yako. Weka PIN yako kuthibitisha.</span>
+      </label>
+
+      <button class="btn btn-accent btn-block btn-lg" id="paySubmit" type="submit">
+        {{ icon("wallet", 18) }} Lipa {{ story.price|tzs }}
+      </button>
+      <p class="form-error" id="payError" role="alert" hidden></p>
+      <p class="pay-terms">Malipo salama ya pesa kwa simu kupitia ClickPesa. Hakuna akaunti, hakuna kadi.</p>
+    </form>
+
+    <div class="pay-status" data-step="waiting" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h3>Angalia simu yako</h3>
+      <p>Weka PIN yako ya <strong id="payNetworkName">pesa kwa simu</strong> kuthibitisha <strong>{{ story.price|tzs }}</strong>.</p>
+      <p class="muted small" id="payStatusText">Inasubiri uthibitisho…</p>
+      <button class="btn btn-ghost btn-sm" type="button" data-close-pay>Ghairi</button>
+    </div>
+
+    <div class="pay-status pay-success" data-step="success" hidden>
+      <div class="status-icon" aria-hidden="true">{{ icon("check", 30) }}</div>
+      <h3>Malipo yamepokelewa</h3>
+      <p>“{{ story.title }}” imefunguliwa kwa namba yako.</p>
+      <a class="btn btn-primary btn-block btn-lg" id="payContinue" href="{{ continue_url }}">Anza kusoma</a>
+    </div>
+
+    <div class="pay-status pay-failed" data-step="failed" hidden>
+      <div class="status-icon status-icon-error" aria-hidden="true">{{ icon("alert", 26) }}</div>
+      <h3>Malipo hayajakamilika</h3>
+      <p id="payFailText">Tafadhali jaribu tena.</p>
+      <button class="btn btn-primary btn-block" type="button" data-retry>Jaribu tena</button>
+    </div>
+  </div>
+</div>

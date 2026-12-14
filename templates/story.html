@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover %}
+{% from "_icons.html" import icon %}
+
+{% block title %}{{ story.title }} na {{ story.writer }} — Storika{% endblock %}
+{% block description %}{{ story.synopsis|truncate(155, true, "…") }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Njia ya urambazaji">
+  <a href="{{ url_for('public.index') }}">Hadithi</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ story.title }}</span>
+</nav>
+
+<section class="story-hero">
+  <div class="story-hero-cover">
+    {{ cover(story, eager=true) }}
+    {% if story.is_new %}<span class="pill pill-new hero-new">Mpya</span>{% endif %}
+  </div>
+
+  <div class="story-hero-info">
+    <div class="badges">
+      <span class="pill pill-type">{{ story.type_short }}</span>
+      {% if story.type == "series" and story.free_episodes %}
+        <span class="pill pill-free">{{ story.free_episodes }} vipindi bure</span>
+      {% endif %}
+      {% if access %}<span class="pill pill-owned">{{ icon("check", 13) }} Imenunuliwa</span>{% endif %}
+    </div>
+
+    <h1>{{ story.title }}</h1>
+    <p class="byline">na {{ story.writer }}</p>
+
+    {% if story.synopsis %}<p class="synopsis">{{ story.synopsis }}</p>{% endif %}
+
+    <div class="story-facts">
+      <span>{{ icon("book", 17) }}
+        {{ story.unit_count }}
+        {%- if story.type == "series" %} {{ "kipindi" if story.unit_count == 1 else "vipindi" }}
+        {%- elif story.type == "parts" %} sehemu
+        {%- else %} hadithi{% endif %}</span>
+      {% if story.type == "series" and story.seasons %}
+        <span>{{ icon("library", 17) }}
+          {{ story.seasons|length }} {{ "msimu" if story.seasons|length == 1 else "misimu" }}</span>
+      {% endif %}
+    </div>
+
+    <div class="story-cta">
+      {% if access or story.is_free %}
+        <a class="btn btn-primary btn-lg" href="{{ continue_url }}">
+          {{ icon("book", 18) }} {{ "Endelea kusoma" if progress else "Anza kusoma" }}
+        </a>
+      {% else %}
+        {% if first_readable and story.type == "series" %}
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('public.read_unit', unit_id=first_readable.id) }}">
+            Soma vipindi vya bure
+          </a>
+        {% endif %}
+        {% if SALES_OPEN %}
+          <button class="btn btn-accent btn-lg" type="button" data-open-pay>
+            {{ icon("unlock", 18) }} Fungua kwa {{ story.price|tzs }}
+          </button>
+        {% else %}
+          <span class="sales-closed">{{ icon("clock", 18) }} Uuzaji unafunguliwa hivi karibuni</span>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    {% if story.type == "series" and not access and story.free_episodes %}
+      <p class="muted small">Vipindi {{ story.free_episodes }} vya kwanza ni bure. Malipo moja yanafungua vipindi vingine vyote.</p>
+    {% elif story.type == "parts" %}
+      <p class="muted small">Malipo moja yanafungua sehemu zote za hadithi hii.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="units-section">
+  <div class="section-head">
+    <h2>
+      {%- if story.type == "series" -%}Misimu na vipindi
+      {%- elif story.type == "parts" -%}Sehemu
+      {%- else -%}Soma{%- endif -%}
+    </h2>
+    {% if access %}<span class="pill pill-owned">Zote zimefunguliwa</span>{% endif %}
+  </div>
+
+  {% if story.type == "series" and story.seasons %}
+    <div class="season-tabs" role="tablist" aria-label="Misimu">
+      {% set ns = namespace(tab=0) %}
+      {% for group in groups %}
+        {% if group.season %}
+          {% set ns.tab = ns.tab + 1 %}
+          <button class="season-tab{{ ' is-active' if ns.tab == 1 }}" type="button" role="tab"
+                  data-season-tab="season-{{ group.season.id }}"
+                  aria-selected="{{ 'true' if ns.tab == 1 else 'false' }}"
+                  aria-controls="season-{{ group.season.id }}">
+            Msimu {{ group.season.number }}
+            <span class="season-tab-sub">{{ group.units|length }} {{ "kipindi" if group.units|length == 1 else "vipindi" }}</span>
+          </button>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% for group in groups %}
+    {% if group.season %}
+      <div class="season-panel" id="season-{{ group.season.id }}" data-season-panel role="tabpanel">
+        <div class="season-head">
+          <h3>Msimu {{ group.season.number }}{% if group.season.title %} · {{ group.season.title }}{% endif %}</h3>
+        </div>
+        {% include "_unit_list.html" %}
+      </div>
+    {% else %}
+      {% if story.type == "series" and groups|length > 1 %}
+        <div class="season-panel"><h3>Vipindi</h3>{% include "_unit_list.html" %}</div>
+      {% else %}
+        {% include "_unit_list.html" %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+
+  {% if not story.units %}
+    <div class="empty-state">
+      <h3>Inakuja hivi karibuni</h3>
+      <p class="muted">Mwandishi bado anaandaa hadithi hii. Angalia tena hivi karibuni.</p>
+    </div>
+  {% endif %}
+</section>
+
+{% if not access and not story.is_free and SALES_OPEN %}
+  <div class="mobile-action">
+    <div class="mobile-action-price">
+      <span class="muted small">Malipo moja</span>
+      <strong>{{ story.price|tzs }}</strong>
+    </div>
+    <button class="btn btn-accent" type="button" data-open-pay>{{ icon("unlock", 17) }} Fungua hadithi</button>
+  </div>
+{% endif %}
+
+{% include "_payment_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/payment.js') }}" defer></script>
+{% endblock %}

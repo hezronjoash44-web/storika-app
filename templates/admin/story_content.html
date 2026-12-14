@@ -1,0 +1,216 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ story.title }} — Maudhui — Storika Usimamizi{% endblock %}
+{% block heading %}{{ story.title }}{% endblock %}
+
+{% block heading_actions %}
+<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.story_form', story_id=story.id) }}">Hariri maelezo</a>
+{% if story.is_published %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('public.story_detail', story_id=story.id) }}" target="_blank" rel="noopener">Tazama kwenye wavuti</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs admin-crumbs">
+  <a href="{{ url_for('admin.stories') }}">Hadithi</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ story.title }}</span>
+</nav>
+
+<section class="panel story-summary">
+  <div class="story-summary-main">
+    <div class="admin-thumb admin-thumb-lg">
+      {% if story.cover %}
+        <img src="{{ cover_for(story) }}" alt="">
+      {% else %}
+        <span>{{ story.title[:1] }}</span>
+      {% endif %}
+    </div>
+    <div>
+      <div class="badges">
+        <span class="pill pill-type">{{ story.type_short }}</span>
+        {% if story.is_published %}
+          <span class="status status-successful">Imechapishwa</span>
+          {% if story.is_new %}<span class="pill pill-new">Mpya</span>{% endif %}
+        {% else %}
+          <span class="status status-draft">Rasimu</span>
+        {% endif %}
+      </div>
+      <p class="muted">na {{ story.writer }} · {{ story.price|tzs }} ·
+        {{ units|length }}
+        {%- if story.type == "series" %} {{ "kipindi" if units|length == 1 else "vipindi" }}
+        {%- elif story.type == "parts" %} sehemu
+        {%- else %} hadithi{% endif %}
+        {% if story.type == "series" %} · {{ story.free_episodes }} bure{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="story-summary-actions">
+    {% if story.is_published %}
+      <form method="post">
+        {{ csrf_field() }}
+        <input type="hidden" name="action" value="unpublish">
+        <button class="btn btn-ghost btn-sm" type="submit">Ondoa uchapishaji</button>
+      </form>
+    {% else %}
+      <form method="post">
+        {{ csrf_field() }}
+        <input type="hidden" name="action" value="publish">
+        <button class="btn btn-primary btn-sm" type="submit" {{ "disabled" if not units }}>Chapisha</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if story.type == "series" %}
+<section class="panel">
+  <div class="panel-head"><h2>Misimu</h2></div>
+  {% if story.seasons %}
+    <ul class="season-admin-list">
+      {% for season in story.seasons %}
+        <li>
+          <span><strong>Msimu {{ season.number }}</strong> · {{ season.title }}</span>
+          <span class="muted small">{{ season.units|length }} {{ "kipindi" if season.units|length == 1 else "vipindi" }}</span>
+          <form method="post" data-confirm="Futa msimu huu na vipindi vyake vyote?">
+            {{ csrf_field() }}
+            <input type="hidden" name="action" value="delete_season">
+            <input type="hidden" name="season_id" value="{{ season.id }}">
+            <button class="btn btn-sm btn-danger-ghost" type="submit">Futa</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted small">Hakuna misimu bado. Ongeza msimu wa kwanza hapa chini.</p>
+  {% endif %}
+  <form class="inline-form" method="post">
+    {{ csrf_field() }}
+    <input type="hidden" name="action" value="add_season">
+    <label class="field-inline grow">
+      <span>Jina la msimu mpya</span>
+      <input name="title" placeholder="mf. Msimu 1 · Bandari" maxlength="200">
+    </label>
+    <button class="btn btn-ghost btn-sm" type="submit">+ Ongeza msimu</button>
+  </form>
+</section>
+{% endif %}
+
+{% for group in groups %}
+  <section class="panel">
+    {% if group.season %}
+      <div class="panel-head">
+        <h2>Msimu {{ group.season.number }} · {{ group.season.title }}</h2>
+        <span class="muted small">{{ group.units|length }} {{ "kipindi" if group.units|length == 1 else "vipindi" }}</span>
+      </div>
+    {% elif story.type == "series" %}
+      <div class="panel-head"><h2>Vipindi visivyo na msimu</h2></div>
+    {% else %}
+      <div class="panel-head">
+        <h2>{{ "Sehemu" if story.type == "parts" else "Maandishi ya hadithi" }}</h2>
+        <span class="muted small">{{ group.units|length }} sehemu</span>
+      </div>
+    {% endif %}
+
+    <div class="unit-admin-list">
+      {% for unit in group.units %}
+        <div class="unit-admin">
+          <div class="unit-admin-row">
+            <span class="unit-admin-num">{{ unit.number }}</span>
+            <div class="unit-admin-title">
+              <strong>{{ unit.title }}</strong>
+              <div class="muted small">
+                {{ unit.label }} · maneno {{ unit.text.split()|length }}
+                {% if unit.is_free %}<span class="pill pill-free">Bure</span>{% endif %}
+              </div>
+            </div>
+            <div class="unit-admin-actions">
+              <form method="post">
+                {{ csrf_field() }}
+                <input type="hidden" name="action" value="move_unit">
+                <input type="hidden" name="unit_id" value="{{ unit.id }}">
+                <input type="hidden" name="direction" value="up">
+                <button class="icon-btn" type="submit" aria-label="Sogeza juu" {{ "disabled" if loop.first }}>↑</button>
+              </form>
+              <form method="post">
+                {{ csrf_field() }}
+                <input type="hidden" name="action" value="move_unit">
+                <input type="hidden" name="unit_id" value="{{ unit.id }}">
+                <input type="hidden" name="direction" value="down">
+                <button class="icon-btn" type="submit" aria-label="Sogeza chini" {{ "disabled" if loop.last }}>↓</button>
+              </form>
+              <form method="post" data-confirm="Futa “{{ unit.title }}”? Maendeleo ya usomaji wa sehemu hii yataondolewa.">
+                {{ csrf_field() }}
+                <input type="hidden" name="action" value="delete_unit">
+                <input type="hidden" name="unit_id" value="{{ unit.id }}">
+                <button class="icon-btn icon-btn-danger" type="submit" aria-label="Futa">✕</button>
+              </form>
+            </div>
+          </div>
+          <details class="unit-editor">
+            <summary>Hariri maandishi</summary>
+            <form method="post">
+              {{ csrf_field() }}
+              <input type="hidden" name="action" value="update_unit">
+              <input type="hidden" name="unit_id" value="{{ unit.id }}">
+              <label class="field">
+                <span class="field-label">Jina</span>
+                <input name="title" value="{{ unit.title }}" required maxlength="200">
+              </label>
+              <label class="field">
+                <span class="field-label">Maandishi</span>
+                <textarea name="text" rows="12" required>{{ unit.text }}</textarea>
+                <span class="field-hint">Mistari tupu huwa mapengo ya aya. Maandishi yaliyofungwa hayatumwa kwa wasomaji wasio na ufikiaji.</span>
+              </label>
+              <button class="btn btn-primary btn-sm" type="submit">Hifadhi</button>
+            </form>
+          </details>
+        </div>
+      {% else %}
+        <p class="empty-inline">Hakuna {{ "vipindi" if story.type == "series" else "sehemu" }} bado. Ongeza moja hapa chini.</p>
+      {% endfor %}
+    </div>
+
+    {% if story.type != "series" or story.seasons %}
+      <details class="add-unit" {{ "open" if not group.units }}>
+        <summary>+ Ongeza {{ "kipindi" if story.type == "series" else "sehemu" }}</summary>
+        <form method="post">
+          {{ csrf_field() }}
+          <input type="hidden" name="action" value="add_unit">
+          {% if group.season %}<input type="hidden" name="season_id" value="{{ group.season.id }}">{% endif %}
+          <div class="form-row">
+            <label class="field grow">
+              <span class="field-label">Jina</span>
+              <input name="title" required maxlength="200" placeholder="{{ 'Jina la kipindi' if story.type == 'series' else 'Jina la sehemu' }}">
+            </label>
+            {% if story.type == "series" %}
+              <label class="field">
+                <span class="field-label">Msimu</span>
+                <select name="season_id" required>
+                  {% for season in story.seasons %}
+                    <option value="{{ season.id }}" {{ "selected" if group.season and group.season.id == season.id }}>Msimu {{ season.number }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            {% endif %}
+          </div>
+          <label class="field">
+            <span class="field-label">Maandishi</span>
+            <textarea name="text" rows="10" required placeholder="Bandika maandishi yote hapa."></textarea>
+          </label>
+          <button class="btn btn-primary btn-sm" type="submit">Ongeza {{ "kipindi" if story.type == "series" else "sehemu" }}</button>
+        </form>
+      </details>
+    {% endif %}
+  </section>
+{% endfor %}
+
+<section class="panel danger-zone">
+  <div class="panel-head"><h2>Eneo la hatari</h2></div>
+  <p class="muted small">Hadithi zenye malipo haziwezi kufutwa (kumbukumbu za malipo lazima zihifadhiwe). Badala yake, ondoa uchapishaji.</p>
+  <form method="post" data-confirm="Futa hadithi hii kabisa? Hatua hii haiwezi kutenduliwa.">
+    {{ csrf_field() }}
+    <input type="hidden" name="action" value="delete_story">
+    <button class="btn btn-danger-ghost btn-sm" type="submit">Futa hadithi</button>
+  </form>
+</section>
+{% endblock %}

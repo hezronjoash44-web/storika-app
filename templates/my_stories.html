@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Hadithi Zangu — Storika{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Hadithi Zangu</h1>
+    <p class="muted">Kila hadithi uliyoinunua kwa namba yako ya simu, mahali pamoja.</p>
+  </div>
+</header>
+
+{% if not phone %}
+  <section class="library-intro">
+    <div class="library-intro-icon">{{ icon("library", 30) }}</div>
+    <h2>Weka namba uliyolipia</h2>
+    <p class="muted">Hakuna akaunti, hakuna neno la siri. Namba yako ndiyo ufunguo wa maktaba yako.</p>
+    <form class="number-form" method="post" action="{{ url_for('public.my_stories') }}">
+      <label class="field">
+        <span class="field-label">Namba ya pesa kwa simu</span>
+        <input name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+               placeholder="0712 345 678" value="{{ entered }}" required autofocus>
+      </label>
+      <button class="btn btn-primary btn-lg" type="submit">Onyesha hadithi zangu</button>
+    </form>
+    <p class="muted small">{{ icon("shield", 15) }} Namba yako inatumika tu kupata hadithi ulizonunua.</p>
+  </section>
+{% else %}
+  <div class="library-bar">
+    <p>
+      Hadithi zilizonunuliwa kwa <strong>{{ pretty_phone }}</strong>
+      {% if items %}<span class="muted">· {{ items|length }} hadithi</span>{% endif %}
+    </p>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('public.forget_number') }}">Tumia namba nyingine</a>
+  </div>
+
+  {% if items %}
+    <div class="library-list">
+      {% for item in items %}
+        <article class="library-card">
+          <div class="library-cover">{{ cover(item.story) }}</div>
+          <div class="library-body">
+            <div class="badges">
+              <span class="pill pill-type">{{ item.story.type_short }}</span>
+              {% if item.story.is_new %}<span class="pill pill-new">Mpya</span>{% endif %}
+            </div>
+            <h2><a href="{{ url_for('public.story_detail', story_id=item.story.id) }}">{{ item.story.title }}</a></h2>
+            <p class="byline">na {{ item.story.writer }}</p>
+            {% if item.progress and item.progress.unit %}
+              <p class="muted small">Ulisoma mwisho: {{ item.progress.unit.title }}</p>
+            {% else %}
+              <p class="muted small">
+                {{ item.story.unit_count }}
+                {%- if item.story.type == "series" %} {{ "kipindi" if item.story.unit_count == 1 else "vipindi" }}
+                {%- elif item.story.type == "parts" %} sehemu
+                {%- else %} hadithi{% endif %}
+                · tayari kusoma</p>
+            {% endif %}
+          </div>
+          <div class="library-action">
+            <a class="btn btn-primary" href="{{ item.continue_url }}">
+              {{ "Endelea" if item.progress else "Soma" }} {{ icon("right", 16) }}
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon("book", 26) }}</div>
+      <h3>Hakuna hadithi zilizopatikana kwa namba hii</h3>
+      <p class="muted">Kama ulilipa kwa namba nyingine, itumie hapo juu. Malipo yanaweza kuchukua muda kuonekana.</p>
+      <a class="btn btn-primary" href="{{ url_for('public.index') }}">Vinjari hadithi</a>
+    </div>
+  {% endif %}
+{% endif %}
+
+<section class="library-help">
+  <h2>Inavyofanya kazi</h2>
+  <p class="muted">Ufikiaji ni wa namba ya simu iliyotumika kulipa. Kwenye simu mpya, weka namba hiyo hiyo hapa. Kama umelipa lakini hadithi haipo, wasiliana na msaada ukiwa na ujumbe wa malipo na namba uliyotumia.</p>
+</section>
+{% endblock %}

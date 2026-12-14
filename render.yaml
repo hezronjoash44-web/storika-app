@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: storika
+    runtime: python
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SALES_OPEN
+        value: "0"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"

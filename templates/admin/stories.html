@@ -1,0 +1,105 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Hadithi — Storika Usimamizi{% endblock %}
+{% block heading %}Hadithi{% endblock %}
+
+{% block heading_actions %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('admin.story_form') }}">+ Ongeza hadithi</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Hadithi zote</h2>
+    <span class="muted small">Jumla {{ rows|length }} · rasimu zinaonekana kwako tu</span>
+  </div>
+
+  <div class="table-frame">
+    <table class="table table-stories">
+      <thead>
+        <tr>
+          <th>Hadithi</th>
+          <th class="num">Bei</th>
+          <th class="num">Zilizouzwa</th>
+          <th>Hali</th>
+          <th class="actions-col">Vitendo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set story = row.story %}
+          <tr>
+            <td>
+              <div class="admin-story-cell">
+                <div class="admin-thumb">
+                  {% if story.cover %}
+                    <img src="{{ cover_for(story) }}" alt="" loading="lazy">
+                  {% else %}
+                    <span>{{ story.title[:1] }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a class="admin-story-title" href="{{ url_for('admin.story_content', story_id=story.id) }}">{{ story.title }}</a>
+                  <div class="muted small">na {{ story.writer }}</div>
+                  <div class="muted small">
+                    {{ story.type_short }} · {{ story.unit_count }}
+                    {%- if story.type == "series" %} {{ "kipindi" if story.unit_count == 1 else "vipindi" }}
+                    {%- elif story.type == "parts" %} sehemu
+                    {%- else %} hadithi{% endif %}</div>
+                </div>
+              </div>
+            </td>
+            <td class="num nowrap">{{ story.price|tzs }}</td>
+            <td class="num nowrap">
+              <strong>{{ row.buyers }}</strong>
+              <div class="muted small">{{ row.revenue|tzs }}</div>
+            </td>
+            <td>
+              {% if story.is_published %}
+                <span class="status status-successful">Imechapishwa</span>
+                {% if story.is_new %}<span class="pill pill-new">Mpya</span>{% endif %}
+              {% else %}
+                <span class="status status-draft">Rasimu</span>
+              {% endif %}
+            </td>
+            <td class="actions-col">
+              <div class="row-actions">
+                <a class="icon-btn" href="{{ url_for('admin.story_content', story_id=story.id) }}"
+                   aria-label="Dhibiti maudhui ya {{ story.title }}" title="Maudhui">{{ icon("book", 17) }}</a>
+                <a class="icon-btn" href="{{ url_for('admin.story_form', story_id=story.id) }}"
+                   aria-label="Hariri {{ story.title }}" title="Hariri">{{ icon("edit", 17) }}</a>
+                {% if story.is_published %}
+                  <a class="icon-btn" href="{{ url_for('public.story_detail', story_id=story.id) }}" target="_blank" rel="noopener"
+                     aria-label="Tazama {{ story.title }} kwenye tovuti" title="Tazama">{{ icon("arrow-right", 17) }}</a>
+                  <form method="post" action="{{ url_for('admin.unpublish_story', story_id=story.id) }}">
+                    {{ csrf_field() }}
+                    <button class="icon-btn icon-btn-danger" type="submit"
+                            aria-label="Ondoa uchapishaji wa {{ story.title }}" title="Ondoa uchapishaji">{{ icon("x", 17) }}</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('admin.publish_story', story_id=story.id) }}">
+                    {{ csrf_field() }}
+                    <button class="icon-btn" type="submit" {{ "disabled" if not story.unit_count }}
+                            aria-label="Chapisha {{ story.title }}" title="{{ 'Ongeza maudhui kabla ya kuchapisha' if not story.unit_count else 'Chapisha' }}">{{ icon("up", 17) }}</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5">
+              <div class="empty-state compact">
+                <h3>Hakuna hadithi bado</h3>
+                <p class="muted">Unda hadithi ya kwanza, ongeza sehemu au vipindi, kisha chapisha.</p>
+                <a class="btn btn-primary" href="{{ url_for('admin.story_form') }}">Ongeza hadithi</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover, story_card %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Storika — Hadithi zinazostahili kulipiwa{% endblock %}
+
+{% block content %}
+{% if featured %}
+<section class="hero">
+  <div class="hero-cover">
+    {{ cover(featured, eager=true) }}
+    {% if featured.is_new %}<span class="pill pill-new hero-new">Mpya</span>{% endif %}
+  </div>
+  <div class="hero-body">
+    <div class="badges">
+      <span class="pill pill-type">{{ featured.type_short }}</span>
+      {% if featured.type == "series" and featured.free_episodes %}
+        <span class="pill pill-free">{{ featured.free_episodes }} vipindi bure</span>
+      {% endif %}
+    </div>
+    <h1 class="hero-title">{{ featured.title }}</h1>
+    <p class="byline">na {{ featured.writer }}</p>
+    <p class="hero-synopsis">{{ featured.synopsis|truncate(240, true, "…") }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('public.story_detail', story_id=featured.id) }}">
+        {% if featured.type == "series" and featured.free_episodes %}Anza na vipindi vya bure{% else %}Soma hadithi{% endif %}
+      </a>
+      <span class="hero-price">
+        {%- if featured.is_free -%}Bure{%- else -%}{{ featured.price|tzs }}{%- endif -%}
+      </span>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="catalogue" id="catalogue">
+  <div class="section-head">
+    <div>
+      <h2>
+        {%- if q -%}Matokeo ya “{{ q }}”
+        {%- elif type_filter == "single" -%}Hadithi moja
+        {%- elif type_filter == "parts" -%}Hadithi zenye sehemu
+        {%- elif type_filter == "series" -%}Mfululizo
+        {%- else -%}Hadithi zote{%- endif -%}
+      </h2>
+      <p class="muted small">
+        Hadithi {{ stories|length }}
+        {% if q or type_filter %}· <a href="{{ url_for('public.index') }}">Ondoa vichujio</a>{% endif %}
+      </p>
+    </div>
+    <div class="chips" role="group" aria-label="Chuja kwa aina ya hadithi">
+      <a class="chip {{ 'is-active' if not type_filter }}" href="{{ url_for('public.index', q=q or none) }}">Zote</a>
+      {% for key, label in story_type_short.items() %}
+        <a class="chip {{ 'is-active' if type_filter == key }}" href="{{ url_for('public.index', q=q or none, type=key) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if stories %}
+    <div class="story-grid">
+      {% for story in stories %}
+        {{ story_card(story, story.id in purchased) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon("search", 26) }}</div>
+      <h3>Hakuna hadithi zilizopatikana</h3>
+      <p class="muted">Jaribu neno lingine, au vinjari hadithi zote.</p>
+      <a class="btn btn-primary" href="{{ url_for('public.index') }}">Vinjari hadithi zote</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="how-it-works">
+  <h2>Lipa, soma, rudi tena</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="step-num">1</span>
+      <h3>Chagua hadithi</h3>
+      <p class="muted">Soma maelezo mafupi na vipindi vya bure kabla ya kulipa.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <h3>Lipa kwa pesa kwa simu</h3>
+      <p class="muted">Chagua mtandao, weka namba yako na uthibitishe kwa PIN yako.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <h3>Soma sasa na baadaye</h3>
+      <p class="muted">Namba yako inakumbuka kila hadithi uliyoinunua. Hakuna akaunti.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

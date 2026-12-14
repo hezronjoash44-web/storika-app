@@ -1,0 +1,118 @@
+{% extends "admin/base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Mapato — Storika Usimamizi{% endblock %}
+{% block heading %}Mapato kwa hadithi{% endblock %}
+
+{% block heading_actions %}
+<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.revenue') }}{% if base_qs %}?{{ base_qs }}&{% else %}?{% endif %}export=csv">
+  {{ icon("download", 15) }} Pakua CSV
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card stat-primary">
+    <span class="stat-label">Zilizokusanywa katika kipindi</span>
+    <strong>{{ total|tzs }}</strong>
+    <span class="stat-note">Malipo yaliyofanikiwa pekee</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Wanunuzi</span>
+    <strong>{{ overall_buyers }}</strong>
+    <span class="stat-note">Malipo {{ payment_total }} yaliyofanikiwa</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Hadithi zinazoingiza</span>
+    <strong>{{ selling }}</strong>
+    <span class="stat-note">kati ya {{ rows|length }} katika mwonekano huu</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Muda</span>
+    <strong class="stat-period">{{ start|d }} – {{ end|d }}</strong>
+    <span class="stat-note">Chuja hapa chini</span>
+  </div>
+</div>
+
+<section class="panel">
+  <form class="admin-filter" method="get" action="{{ url_for('admin.revenue') }}">
+    <label class="field-inline grow">
+      <span>Tafuta</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Jina la hadithi au mwandishi">
+    </label>
+    <label class="field-inline">
+      <span>Muda</span>
+      <select name="period" data-period-select>
+        <option value="today" {{ "selected" if period == "today" }}>Leo</option>
+        <option value="week" {{ "selected" if period == "week" }}>Wiki hii</option>
+        <option value="month" {{ "selected" if period == "month" }}>Mwezi huu</option>
+        <option value="all" {{ "selected" if period == "all" }}>Muda wote</option>
+        <option value="custom" {{ "selected" if period == "custom" }}>Tarehe maalum</option>
+      </select>
+    </label>
+    <label class="field-inline">
+      <span>Kuanzia</span>
+      <input type="date" name="from" value="{{ args.get('from','') }}">
+    </label>
+    <label class="field-inline">
+      <span>Hadi</span>
+      <input type="date" name="to" value="{{ args.get('to','') }}">
+    </label>
+    <button class="btn btn-primary btn-sm" type="submit">Tumia</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.revenue') }}">Weka upya</a>
+  </form>
+
+  <div class="panel-head">
+    <h2>Makusanyo kwa kila hadithi</h2>
+    <span class="muted small">Malipo moja yanaweza kugharamia vipindi vingi — kiasi ni kwa kila mauzo</span>
+  </div>
+
+  <div class="table-frame">
+    <table class="table table-revenue">
+      <thead>
+        <tr>
+          <th>Hadithi</th>
+          <th class="num">Wanunuzi</th>
+          <th class="num">Malipo</th>
+          <th class="num">Zilizokusanywa</th>
+          <th>Malipo ya mwisho</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for story, buyers, payments, amount, last_paid in rows %}
+          <tr>
+            <td>
+              <div class="admin-story-cell">
+                <div class="admin-thumb">
+                  {% if story.cover %}
+                    <img src="{{ cover_for(story) }}" alt="" loading="lazy">
+                  {% else %}
+                    <span>{{ story.title[:1] }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a class="admin-story-title" href="{{ url_for('admin.story_content', story_id=story.id) }}">{{ story.title }}</a>
+                  <div class="muted small">na {{ story.writer }}</div>
+                  <div class="muted small">{{ story.type_short }} · {{ story.price|tzs }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="num nowrap">
+              <strong>{{ buyers }}</strong>
+            </td>
+            <td class="num nowrap">{{ payments }}</td>
+            <td class="num nowrap">
+              <strong>{{ amount|tzs }}</strong>
+              {% if total %}
+                <div class="rev-share" aria-hidden="true"><span style="width: {{ (amount / total * 100)|round(1) }}%"></span></div>
+              {% endif %}
+            </td>
+            <td class="nowrap">{{ last_paid|dt("%d %b %Y") if last_paid else "—" }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Hakuna hadithi zinazolingana na utafutaji huu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

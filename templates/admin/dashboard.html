@@ -1,0 +1,112 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}Dashibodi — Storika Usimamizi{% endblock %}
+{% block heading %}Dashibodi{% endblock %}
+
+{% block heading_actions %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('admin.grant') }}">Toa ufikiaji</a>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card stat-primary">
+    <span class="stat-label">Jumla iliyokusanywa</span>
+    <strong>{{ total|tzs }}</strong>
+    <span class="stat-note">Malipo yaliyofanikiwa pekee</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Wanunuzi</span>
+    <strong>{{ buyer_count }}</strong>
+    <span class="stat-note">Malipo {{ payment_count }} yaliyofanikiwa</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Yanayosubiri uthibitisho</span>
+    <strong>{{ pending_count }}</strong>
+    <span class="stat-note">Malipo yanayosubiri</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Muda</span>
+    <strong class="stat-period">{{ start|d }} – {{ end|d }}</strong>
+    <span class="stat-note">Chuja hapa chini</span>
+  </div>
+</div>
+
+<form class="admin-filter" method="get" action="{{ url_for('admin.dashboard') }}">
+  <label class="field-inline">
+    <span>Muda</span>
+    <select name="period" data-period-select>
+      <option value="today" {{ "selected" if period == "today" }}>Leo</option>
+      <option value="week" {{ "selected" if period == "week" }}>Wiki hii</option>
+      <option value="month" {{ "selected" if period == "month" }}>Mwezi huu</option>
+      <option value="all" {{ "selected" if period == "all" }}>Muda wote</option>
+      <option value="custom" {{ "selected" if period == "custom" }}>Tarehe maalum</option>
+    </select>
+  </label>
+  <label class="field-inline">
+    <span>Kuanzia</span>
+    <input type="date" name="from" value="{{ request.args.get('from','') }}">
+  </label>
+  <label class="field-inline">
+    <span>Hadi</span>
+    <input type="date" name="to" value="{{ request.args.get('to','') }}">
+  </label>
+  <button class="btn btn-primary btn-sm" type="submit">Tumia</button>
+</form>
+
+<div class="admin-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Mapato kwa hadithi</h2>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.revenue') }}">Ripoti kamili</a>
+    </div>
+    <div class="table-frame">
+      <table class="table">
+        <thead>
+          <tr><th>Hadithi</th><th class="num">Wanunuzi</th><th class="num">Zilizokusanywa</th></tr>
+        </thead>
+        <tbody>
+          {% for story, buyers, revenue in per_story %}
+            <tr>
+              <td>
+                <a href="{{ url_for('admin.story_content', story_id=story.id) }}">{{ story.title }}</a>
+                <div class="muted small">{{ story.writer }}</div>
+              </td>
+              <td class="num">{{ buyers }}</td>
+              <td class="num">{{ revenue|tzs }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" class="muted">Hakuna malipo yaliyofanikiwa katika kipindi hiki.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Malipo ya hivi karibuni</h2>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.buyers') }}">Tazama zote</a>
+    </div>
+    <div class="table-frame">
+      <table class="table table-recent">
+        <thead>
+          <tr><th>Muda</th><th>Namba</th><th>Hadithi</th><th class="num">Kiasi</th><th>Hali</th></tr>
+        </thead>
+        <tbody>
+          {% for payment in recent %}
+            <tr>
+              <td class="nowrap">{{ payment.created_at|dt("%d %b %H:%M") }}</td>
+              <td class="nowrap">{{ payment.phone|phone_fmt }}</td>
+              <td>{{ payment.story.title if payment.story else "—" }}</td>
+              <td class="num">{{ payment.amount|tzs }}</td>
+              <td>{{ status_pill(payment.status) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">Hakuna malipo bado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

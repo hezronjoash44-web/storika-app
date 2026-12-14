@@ -1,0 +1,28 @@
+{% from "_icons.html" import icon %}
+<li class="unit-row{{ ' is-current' if progress and progress.unit_id == unit.id }}">
+  <span class="unit-state{{ ' is-open' if unit.id in readable else ' is-locked' }}" aria-hidden="true">
+    {% if unit.id in readable %}{{ icon("unlock", 18) }}{% else %}{{ icon("lock", 18) }}{% endif %}
+  </span>
+  <div class="unit-text">
+    <span class="unit-label">{{ unit.label }}</span>
+    <span class="unit-title">{{ unit.title }}</span>
+    {% if unit.is_free %}<span class="pill pill-free">Bure</span>{% endif %}
+    {% if progress and progress.unit_id == unit.id %}<span class="pill pill-progress">Ulisoma mwisho</span>{% endif %}
+  </div>
+  <div class="unit-action">
+    {% if unit.id in readable %}
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('public.read_unit', unit_id=unit.id) }}">
+        {{- "Endelea" if progress and progress.unit_id == unit.id else "Soma" -}}
+        {{ icon("right", 15) }}
+      </a>
+    {% else %}
+      {% if SALES_OPEN %}
+        <button class="btn btn-sm btn-accent" type="button" data-open-pay>
+          {{ icon("lock", 15) }} Fungua
+        </button>
+      {% else %}
+        <span class="muted small">{{ icon("lock", 14) }} Imefungwa</span>
+      {% endif %}
+    {% endif %}
+  </div>
+</li>

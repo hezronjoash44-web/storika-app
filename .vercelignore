@@ -1,0 +1,17 @@
+.git
+.gitignore
+.vercel
+venv
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+storika.db
+instance
+tests
+tools
+shots
+*.log
+.env
+.env.*

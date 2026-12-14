@@ -1,0 +1,63 @@
+{% from "_icons.html" import icon %}
+
+{% macro cover(story, cls="", eager=false) -%}
+  {% if story.cover %}
+    <img class="cover {{ cls }}" src="{{ cover_for(story) }}"
+         alt="Jalada la {{ story.title }}" width="600" height="900"
+         {% if eager %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+  {% else %}
+    <div class="cover cover-placeholder {{ cls }}" aria-hidden="true"><span>{{ story.title[:1] }}</span></div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro story_card(story, purchased=false) -%}
+<a class="story-card" href="{{ url_for('public.story_detail', story_id=story.id) }}">
+  <div class="story-card-cover">
+    {{ cover(story) }}
+    <div class="story-card-badges">
+      {% if story.is_new %}<span class="pill pill-new">Mpya</span>{% endif %}
+      {% if purchased %}<span class="pill pill-owned">Imenunuliwa</span>{% endif %}
+    </div>
+  </div>
+  <div class="story-card-body">
+    <h3 class="story-card-title">{{ story.title }}</h3>
+    <p class="byline">na {{ story.writer }}</p>
+    <div class="story-card-meta">
+      <span class="pill pill-type">{{ story.type_short }}</span>
+      {% if story.type == "series" and story.free_episodes %}
+        <span class="pill pill-free">{{ story.free_episodes }} bure</span>
+      {% endif %}
+      <span class="story-card-price">
+        {%- if purchased -%}Imenunuliwa
+        {%- elif story.is_free -%}Bure
+        {%- else -%}{{ story.price|tzs }}{%- endif -%}
+      </span>
+    </div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro csrf_field() -%}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes" role="status">
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category if category in ['success','error','info'] else 'info' }}">
+          {% if category == "success" %}{{ icon("check", 18) }}
+          {% elif category == "error" %}{{ icon("alert", 18) }}
+          {% else %}{{ icon("clock", 18) }}{% endif %}
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+{%- endmacro %}
+
+{% macro status_pill(status) -%}
+<span class="status status-{{ status }}">{{ status|status_label }}</span>
+{%- endmacro %}

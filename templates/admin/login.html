@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="sw" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kuingia kwa msimamizi — Storika</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2B2D6E">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="login-body">
+<main class="login-wrap">
+  <a class="brand brand-center" href="{{ url_for('public.index') }}">
+    <span class="brand-mark">S</span>
+    <span class="brand-name">Storika</span>
+  </a>
+
+  <div class="login-card">
+    <h1>Kuingia kwa msimamizi</h1>
+    <p class="muted">Dhibiti hadithi, wanunuzi na ufikiaji.</p>
+
+    {% from "_macros.html" import flashes, csrf_field %}
+    {{ flashes() }}
+
+    <form method="post" action="{{ url_for('admin.login', next=request.args.get('next')) }}">
+      {{ csrf_field() }}
+      <label class="field">
+        <span class="field-label">Jina la mtumiaji</span>
+        <input name="username" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span class="field-label">Neno la siri</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Ingia</button>
+    </form>
+  </div>
+
+  <p class="muted small login-foot"><a href="{{ url_for('public.index') }}">← Rudi Storika</a></p>
+</main>
+</body>
+</html>

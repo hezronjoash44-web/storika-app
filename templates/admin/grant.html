@@ -1,0 +1,131 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import csrf_field, status_pill %}
+{% block title %}Toa Ufikiaji — Storika Usimamizi{% endblock %}
+{% block heading %}Toa Ufikiaji{% endblock %}
+
+{% block content %}
+<div class="admin-grid grant-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Tafuta malipo</h2>
+    </div>
+    <p class="muted small">Tafuta kwa namba ya simu, kumbukumbu ya oda au namba ya muamala ya ClickPesa. Malipo yanapofanikiwa lakini msomaji hana ufikiaji, toa hapa.</p>
+    <form class="inline-form" method="get" action="{{ url_for('admin.grant') }}">
+      <label class="field-inline grow">
+        <span class="sr-only">Tafuta</span>
+        <input type="search" name="q" value="{{ q }}" placeholder="0712 345 678 au STK…" autofocus>
+      </label>
+      <button class="btn btn-primary btn-sm" type="submit">Tafuta</button>
+    </form>
+
+    {% if q %}
+      <div class="table-frame">
+        <table class="table">
+          <thead>
+            <tr><th>Tarehe</th><th>Namba</th><th>Hadithi</th><th class="num">Kiasi</th><th>Hali</th><th>Vitendo</th></tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td class="nowrap">{{ payment.created_at|dt("%d %b %H:%M") }}
+                  <div class="muted small">{{ payment.order_reference }}</div>
+                </td>
+                <td class="nowrap">{{ payment.phone|phone_fmt }}</td>
+                <td>{{ payment.story.title if payment.story else "—" }}</td>
+                <td class="num">{{ payment.amount|tzs }}</td>
+                <td>{{ status_pill(payment.status) }}</td>
+                <td>
+                  <div class="row-actions">
+                    {% if payment.status == "pending" %}
+                      <form method="post" action="{{ url_for('admin.check_payment', payment_id=payment.id) }}">
+                        {{ csrf_field() }}
+                        <button class="btn btn-sm btn-ghost" type="submit">Angalia hali</button>
+                      </form>
+                    {% endif %}
+                    {% if payment.story %}
+                      <form method="post" action="{{ url_for('admin.grant_from_payment', payment_id=payment.id) }}"
+                            data-confirm="Toa ufikiaji kwa {{ payment.phone|phone_fmt }}?">
+                        {{ csrf_field() }}
+                        <button class="btn btn-sm btn-accent" type="submit">Toa ufikiaji</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="muted">Hakuna malipo yanayolingana na “{{ q }}”.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if accesses %}
+        <h3 class="subhead">Ufikiaji uliopo kwa namba hii</h3>
+        <ul class="access-list">
+          {% for access in accesses %}
+            <li>
+              <span><strong>{{ access.story.title }}</strong></span>
+              <span class="muted small">{{ "Amelipa" if access.source == "payment" else "Amepewa na msimamizi" }} · {{ access.granted_at|dt("%d %b %Y") }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Toa ufikiaji mwenyewe</h2>
+    </div>
+    <p class="muted small">Tumia hii msomaji alipolipa lakini ufikiaji haupo, au unapotaka kumpa msomaji ufikiaji kwa sababu iliyoandikwa.</p>
+    <form method="post" action="{{ url_for('admin.grant') }}">
+      {{ csrf_field() }}
+      <label class="field">
+        <span class="field-label">Namba ya simu</span>
+        <input name="phone" type="tel" inputmode="numeric" placeholder="0712 345 678" value="{{ local_phone(q) if q and q|length >= 9 else '' }}" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Hadithi</span>
+        <select name="story_id" required>
+          <option value="">Chagua hadithi</option>
+          {% for story in stories %}
+            <option value="{{ story.id }}">{{ story.title }} — {{ story.price|tzs }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Maelezo (kwa nini ufikiaji unatolewa)</span>
+        <input name="note" maxlength="255" placeholder="mf. Alilipa kwa M-Pesa, SMS ya uthibitisho imeonekana" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Toa ufikiaji</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Ufikiaji wa hivi karibuni uliotolewa kwa mkono</h2>
+    <span class="muted small">Kila ufikiaji hurekodiwa</span>
+  </div>
+  <div class="table-frame">
+    <table class="table">
+      <thead>
+        <tr><th>Lini</th><th>Msimamizi</th><th>Namba</th><th>Hadithi</th><th>Maelezo</th></tr>
+      </thead>
+      <tbody>
+        {% for log in recent_grants %}
+          <tr>
+            <td class="nowrap">{{ log.created_at|dt("%d %b %Y %H:%M") }}</td>
+            <td>{{ log.admin.username if log.admin else "—" }}</td>
+            <td class="nowrap">{{ log.phone|phone_fmt }}</td>
+            <td>{{ log.story.title if log.story else "—" }}</td>
+            <td class="muted small">{{ log.note or "" }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Hakuna ufikiaji wa mkono bado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

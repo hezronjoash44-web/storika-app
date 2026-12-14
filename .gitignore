@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+.env
+.env.local
+.env.*.local
+shots/
+.pytest_cache/
+
+.vercel

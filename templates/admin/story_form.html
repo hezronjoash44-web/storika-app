@@ -1,0 +1,178 @@
+{% extends "admin/base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}{{ "Hariri hadithi" if story else "Ongeza hadithi" }} — Storika Usimamizi{% endblock %}
+{% block heading %}{{ "Hariri hadithi" if story else "Ongeza hadithi" }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs admin-crumbs">
+  <a href="{{ url_for('admin.stories') }}">Hadithi</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ story.title if story else "Hadithi mpya" }}</span>
+</nav>
+
+<form class="panel story-form" method="post" enctype="multipart/form-data">
+  {{ csrf_field() }}
+
+  <div class="form-grid">
+    <div class="form-main">
+      <label class="field">
+        <span class="field-label">Jina la hadithi</span>
+        <input name="title" value="{{ data.title }}" required maxlength="200" placeholder="mf. Mzimu wa Bahari">
+      </label>
+
+      <label class="field">
+        <span class="field-label">Jina la mwandishi</span>
+        <input name="writer" value="{{ data.writer }}" required maxlength="120" placeholder="mf. Neema Mushi">
+      </label>
+
+      <label class="field">
+        <span class="field-label">Maelezo mafupi</span>
+        <textarea name="synopsis" rows="5" placeholder="Hadithi inahusu nini? Hii inaonekana kwa wasomaji kabla ya kulipa.">{{ data.synopsis }}</textarea>
+        <span class="field-hint">Wasomaji daima wanaona maelezo mafupi na jalada bure.</span>
+      </label>
+
+      <div class="form-row">
+        <label class="field">
+          <span class="field-label">Aina ya hadithi</span>
+          <select name="type" data-story-type>
+            {% for key, label in {"single": "Hadithi moja", "parts": "Hadithi yenye sehemu", "series": "Mfululizo (misimu na vipindi)"}.items() %}
+              <option value="{{ key }}" {{ "selected" if data.type == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Bei (TZS)</span>
+          <input name="price" type="number" min="0" step="100" value="{{ data.price }}" required>
+          <span class="field-hint">Malipo moja kwa hadithi, si kwa sehemu.</span>
+        </label>
+
+        <label class="field" data-series-only>
+          <span class="field-label">Vipindi vya bure</span>
+          <input name="free_episodes" type="number" min="0" max="50" value="{{ data.free_episodes }}">
+          <span class="field-hint">Vipindi N vya kwanza ni bure. Chaguo-msingi 2.</span>
+        </label>
+      </div>
+
+      {% if story and story.type != "series" %}
+        <p class="muted small">Kubadilisha aina kuwa Mfululizo hukuwezesha kuweka vipindi katika misimu.</p>
+      {% endif %}
+      {% if story and story.type == "series" %}
+        <p class="muted small">Kutoka kwenye Mfululizo kunaondoa makundi ya misimu (vipindi vinabaki).</p>
+      {% endif %}
+    </div>
+
+    <aside class="form-side">
+      <div class="field">
+        <span class="field-label">Picha ya jalada</span>
+        <div class="cover-upload">
+          <div class="cover-upload-preview" data-cover-preview>
+            {% if story and story.cover %}
+              <img src="{{ cover_for(story) }}" alt="Jalada la sasa">
+            {% else %}
+              <span class="muted small">Wima 2:3<br>JPG au PNG</span>
+            {% endif %}
+          </div>
+          <input type="file" name="cover" accept="image/*" data-cover-input>
+          {% if story and story.cover %}
+            <label class="checkbox">
+              <input type="checkbox" name="remove_cover" value="1"> Ondoa picha ya sasa
+            </label>
+          {% endif %}
+          <span class="field-hint">Picha hupunguzwa kwa uwiano wa 2:3, kubanwa na kuonyeshwa ndogo kwenye simu.</span>
+        </div>
+      </div>
+
+      <div class="form-note">
+        <strong>{{ "Imechapishwa" if story and story.is_published else "Rasimu" }}</strong>
+        <p class="muted small">
+          {% if story and story.is_published %}
+            Imechapishwa tangu {{ story.published_at|d }}.
+          {% else %}
+            Inaonekana kwa wasimamizi tu hadi uichapishe.
+          {% endif %}
+        </p>
+        {% if story and story.is_new %}<span class="pill pill-new">Lebo “Mpya” inatumika</span>{% endif %}
+      </div>
+    </aside>
+  </div>
+
+  {% if not story or story.unit_count == 0 %}
+    <section class="paste-section" data-paste-section>
+      <div class="panel-head">
+        <h2>Bandika hadithi yote</h2>
+        <span class="muted small">Si lazima · unaweza kuongeza maandishi baadaye</span>
+      </div>
+      <p class="paste-help" data-paste-help="single" {{ "hidden" if data.type != "single" }}>
+        Bandika maandishi yote hapa. Mistari tupu hubaki kama mapengo ya aya.
+      </p>
+      <p class="paste-help" data-paste-help="parts" {{ "hidden" if data.type != "parts" }}>
+        Bandika hadithi yote na weka mstari wa <code>---</code> kati ya sehemu.
+        Anza sehemu kwa <code>## Jina la sehemu</code> kuipa jina.
+      </p>
+      <p class="paste-help" data-paste-help="series" {{ "hidden" if data.type != "series" }}>
+        Bandika hadithi yote na weka mstari wa <code>---</code> kati ya vipindi.
+        Anza kipindi kwa <code>## Jina la kipindi</code> kuipa jina. Vipindi
+        {{ data.free_episodes }} vya kwanza vitakuwa bure.
+      </p>
+
+      <div class="paste-editor" data-paste-editor>
+        <div class="paste-editor-bar">
+          <strong class="paste-editor-title">Maandishi ya hadithi</strong>
+          <span class="paste-editor-count" data-paste-editor-count>maneno 0</span>
+          <button type="button" class="btn btn-ghost btn-sm paste-expand" data-paste-expand
+                  aria-pressed="false" aria-label="Panua kihariri cha hadithi hadi skrini nzima">
+            <span data-expand-label>Panua</span>
+          </button>
+        </div>
+
+        <textarea class="story-textarea" name="story_text" rows="18" data-story-text
+                  aria-label="Maandishi ya hadithi"
+                  placeholder="Bandika hadithi yote hapa. Unaweza kuendelea kuandika baada ya kubandika.">{{ data.story_text }}</textarea>
+
+        <div class="paste-editor-foot">
+          <span class="muted small">Maandishi huhifadhiwa kwenye hadithi unapohifadhi au kuchapisha.</span>
+          <button class="btn btn-ghost" type="submit" name="action" value="draft">
+            {{ "Hifadhi mabadiliko" if story and story.is_published else "Hifadhi rasimu" }}
+          </button>
+          <button class="btn btn-primary" type="submit" name="action" value="publish">
+            {{ "Chapisha mabadiliko" if story and story.is_published else "Chapisha hadithi" }}
+          </button>
+        </div>
+      </div>
+
+      <div class="paste-meta">
+        <span data-word-count>maneno 0</span>
+        <span data-block-count></span>
+        <span class="muted">Kidokezo: tumia Panua kwa kihariri cha skrini nzima chenye vitufe vya kuhifadhi, au buruta kona ya kisanduku kuipanua.</span>
+      </div>
+    </section>
+  {% else %}
+    <section class="paste-section paste-section-done">
+      <div class="panel-head">
+        <h2>Maandishi ya hadithi</h2>
+        <span class="muted small">{{ story.unit_count }}
+          {%- if story.type == "series" %} {{ "kipindi" if story.unit_count == 1 else "vipindi" }}
+          {%- else %} sehemu{% endif %} zimehifadhiwa</span>
+      </div>
+      <p class="muted small">
+        Hadithi hii tayari ina maandishi. Hariri au ongeza vipindi/sehemu kwenye
+        <a href="{{ url_for('admin.story_content', story_id=story.id) }}">Dhibiti maudhui</a>.
+      </p>
+    </section>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.stories') }}">Ghairi</a>
+    {% if story %}
+      <a class="btn btn-ghost" href="{{ url_for('admin.story_content', story_id=story.id) }}">Dhibiti maudhui</a>
+    {% endif %}
+    <button class="btn btn-ghost" type="submit" name="action" value="draft">
+      {{ "Hifadhi mabadiliko" if story and story.is_published else "Hifadhi rasimu" }}
+    </button>
+    <button class="btn btn-primary" type="submit" name="action" value="publish">
+      {{ "Chapisha mabadiliko" if story and story.is_published else "Chapisha hadithi" }}
+    </button>
+  </div>
+</form>
+{% endblock %}

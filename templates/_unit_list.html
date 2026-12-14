@@ -1,0 +1,9 @@
+{% if group.units %}
+<ol class="unit-list">
+  {% for unit in group.units %}
+    {% include "_unit_row.html" %}
+  {% endfor %}
+</ol>
+{% else %}
+<p class="empty-inline">Hakuna vipindi hapa bado.</p>
+{% endif %}

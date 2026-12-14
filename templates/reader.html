@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}{{ unit.title }} · {{ story.title }} — Storika{% endblock %}
+{% block bodyclass %}reader-page{% endblock %}
+
+{% block content %}
+<div class="reader-wrap" data-unit="{{ unit.id }}">
+  <div class="reader-toolbar">
+    <a class="reader-back" href="{{ url_for('public.story_detail', story_id=story.id) }}">
+      {{ icon("left", 18) }} <span class="reader-back-title">{{ story.title }}</span>
+    </a>
+    <div class="reader-tools" role="group" aria-label="Mipangilio ya kusoma">
+      <button class="icon-btn" type="button" data-font="down" aria-label="Maandishi madogo">A−</button>
+      <button class="icon-btn" type="button" data-font="up" aria-label="Maandishi makubwa">A+</button>
+      <button class="icon-btn" type="button" id="themeToggle" aria-label="Badilisha hali ya giza">
+        <span data-theme-icon="light">{{ icon("moon", 20) }}</span>
+        <span data-theme-icon="dark" hidden>{{ icon("sun", 20) }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="reader-progress-bar" aria-hidden="true"><span style="width: {{ percent }}%"></span></div>
+
+  <article class="reader">
+    <div class="reader-watermark" aria-hidden="true">
+      {% set mark = current_phone|phone_fmt if current_phone else "Storika" %}
+      {% for _ in range(24) %}<span>{{ mark }}</span>{% endfor %}
+    </div>
+    <p class="reader-kicker">
+      {{ story.title }}{% if unit.season %} · Msimu {{ unit.season.number }}{% endif %}
+    </p>
+    <h1>{{ unit.title }}</h1>
+    <p class="reader-sub">{{ unit.label }} · {{ index + 1 }} kati ya {{ total }} · {{ percent }}% imesomwa</p>
+    <div class="reader-text" id="readerText">{{ unit.text }}</div>
+  </article>
+
+  <nav class="reader-nav" aria-label="Urambazaji wa vipindi">
+    {% if prev_unit %}
+      <a class="btn btn-ghost reader-nav-prev" href="{{ url_for('public.read_unit', unit_id=prev_unit.id) }}">
+        {{ icon("left", 16) }} {{ prev_unit.title }}
+      </a>
+    {% else %}<span></span>{% endif %}
+
+    {% if next_unit %}
+      {% if next_readable %}
+        <a class="btn btn-primary reader-nav-next" href="{{ url_for('public.read_unit', unit_id=next_unit.id) }}">
+          {{ next_unit.title }} {{ icon("right", 16) }}
+        </a>
+      {% else %}
+        <a class="btn btn-accent reader-nav-next" href="{{ url_for('public.story_detail', story_id=story.id, unlock=next_unit.id) }}">
+          {{ icon("lock", 16) }} Kifuatacho: {{ next_unit.title }}
+        </a>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-ghost reader-nav-next" href="{{ url_for('public.story_detail', story_id=story.id) }}">
+        Umemaliza hadithi hii · Rudi kwenye hadithi
+      </a>
+    {% endif %}
+  </nav>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reader.js') }}" defer></script>
+{% endblock %}

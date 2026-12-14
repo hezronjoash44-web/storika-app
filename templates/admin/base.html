@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="sw" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Usimamizi — Storika{% endblock %}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2B2D6E">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="admin-body">
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <a class="brand brand-light" href="{{ url_for('admin.dashboard') }}">
+      <span class="brand-mark">S</span>
+      <span class="brand-name">Storika <small>Usimamizi</small></span>
+    </a>
+
+    <nav class="admin-nav" aria-label="Sehemu za usimamizi">
+      <a href="{{ url_for('admin.dashboard') }}" class="{{ 'is-active' if request.endpoint == 'admin.dashboard' }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg>
+        Dashibodi
+      </a>
+      <a href="{{ url_for('admin.revenue') }}" class="{{ 'is-active' if request.endpoint == 'admin.revenue' }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 16V9"/><path d="M11 16V5"/><path d="M16 16v-4"/><path d="M21 16V7"/></svg>
+        Mapato
+      </a>
+      <a href="{{ url_for('admin.stories') }}" class="{{ 'is-active' if request.endpoint in ['admin.stories','admin.story_form','admin.story_content'] }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 19V5.5"/><path d="M8 7h8"/></svg>
+        Hadithi
+      </a>
+      <a href="{{ url_for('admin.buyers') }}" class="{{ 'is-active' if request.endpoint == 'admin.buyers' }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>
+        Wanunuzi na Malipo
+      </a>
+      <a href="{{ url_for('admin.grant') }}" class="{{ 'is-active' if request.endpoint == 'admin.grant' }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8"/><path d="m16 7 2 2"/><path d="m18.5 4.5 2 2"/></svg>
+        Toa Ufikiaji
+      </a>
+    </nav>
+
+    <div class="admin-sidebar-foot">
+      <a href="{{ url_for('public.index') }}">Tazama tovuti</a>
+      <span class="muted small">Umeingia kama <strong>{{ admin_user.username if admin_user else "msimamizi" }}</strong></span>
+      <a href="{{ url_for('admin.logout') }}">Toka</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <p class="admin-eyebrow">Usimamizi wa Storika</p>
+        <h1>{% block heading %}Dashibodi{% endblock %}</h1>
+      </div>
+      <div class="admin-topbar-actions">
+        {% block heading_actions %}{% endblock %}
+        <a class="icon-btn" href="{{ url_for('admin.logout') }}" aria-label="Toka" title="Toka">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5"/><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="admin-content">
+      {% from "_macros.html" import flashes %}
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<nav class="admin-bottombar" aria-label="Urambazaji wa usimamizi">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'is-active' if request.endpoint == 'admin.dashboard' }}">Dashibodi</a>
+  <a href="{{ url_for('admin.revenue') }}" class="{{ 'is-active' if request.endpoint == 'admin.revenue' }}">Mapato</a>
+  <a href="{{ url_for('admin.stories') }}" class="{{ 'is-active' if request.endpoint in ['admin.stories','admin.story_form','admin.story_content'] }}">Hadithi</a>
+  <a href="{{ url_for('admin.buyers') }}" class="{{ 'is-active' if request.endpoint == 'admin.buyers' }}">Malipo</a>
+  <a href="{{ url_for('admin.grant') }}" class="{{ 'is-active' if request.endpoint == 'admin.grant' }}">Toa</a>
+</nav>
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
