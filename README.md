@@ -105,6 +105,8 @@ only.
 | `AUTO_CREATE_DB` | `true` | Create tables on first request; turn off when using migrations. |
 | `PAYMENT_EXPIRY_MINUTES` | `30` | Pending payments older than this are treated as expired. |
 | `MAX_ACTIVE_PENDING_PAYMENTS` | `3` | Per-number limit on simultaneous pending payments. |
+| `SALES_OPEN` | `true` | Set to `0` to close checkout and show a short “coming soon” notice instead of Buy buttons. |
+| `SESSION_COOKIE_SECURE` | on when deployed | Send admin session cookies over HTTPS only. |
 | `PORT` | `5000` | Port used by `python app.py`. |
 
 PowerShell example:
@@ -168,51 +170,55 @@ Tests use a temporary SQLite database, the mock provider and CSRF disabled.
 
 ---
 
-## Deploying to Vercel (free Hobby plan)
+## Deploying to Render (free plan)
 
-Vercel's filesystem is read-only and functions are stateless, so Storika uses
-Postgres and stores uploaded cover images in the database. Everything needed is
-already in the repository: `api/index.py`, `vercel.json`, `requirements.txt`.
+Storika runs on Render as a Python web service. The hosted filesystem is
+ephemeral, so the app uses Postgres and stores uploaded cover images in the
+database. The repository ships everything Render needs: `render.yaml`,
+`Procfile` and `requirements.txt` (Gunicorn).
 
-1. **Create the database.** In the Vercel dashboard open **Storage → Create →
-   Postgres** (Neon), or create a free Neon/Supabase project. Copy the
-   **pooled** connection string (`...?sslmode=require`).
+1. **Create the database.** Use Neon or Supabase and copy the **pooled**
+   connection string (`...?sslmode=require`). Keep the database in the same
+   region as the service (`virginia` in `render.yaml`) to avoid slow pages.
 2. **Create tables, the admin and optional demo stories** from this folder:
    ```powershell
    $env:DATABASE_URL = "postgresql://...?...sslmode=require"
    python tools/bootstrap_db.py --username admin --seed
    ```
    Use a password of at least 10 characters. Keep this value for `/admin/login`.
-3. **Add environment variables** in Vercel → Project → Settings → Environment
-   Variables (Production and Preview):
-   - `DATABASE_URL` — the same pooled connection string
+3. **Create the service.** In Render, **New → Blueprint**, connect the GitHub
+   repository containing this project, and apply `render.yaml`. It creates a
+   free web service named `storika` that builds with
+   `pip install -r requirements.txt` and starts
+   `gunicorn app:app --bind 0.0.0.0:$PORT`.
+4. **Set environment variables** (Render → service → Environment):
+   - `DATABASE_URL` — the pooled Postgres connection string
    - `SECRET_KEY` — output of `python -c "import secrets;print(secrets.token_hex(32))"`
-   - `PAYMENT_PROVIDER=clickpesa` with `CLICKPESA_CLIENT_ID`,
-     `CLICKPESA_API_KEY`, `CLICKPESA_CHECKSUM_SECRET`
-4. **Deploy:**
-   ```powershell
-   vercel.cmd login
-   vercel.cmd --prod
-   ```
-   The CLI links the folder to a Vercel project on first deploy.
-5. **Add the custom domain:** Vercel → Project → Settings → Domains → Add.
-   - Domain bought elsewhere: add the A record `76.76.21.21` for `@` and the
-     CNAME `cname.vercel-dns.com` for `www` at your registrar.
-   - Or delegate the nameservers to Vercel (`ns1.vercel-dns.com`,
-     `ns2.vercel-dns.com`) and Vercel manages DNS for you.
-   Vercel issues the HTTPS certificate automatically once DNS resolves.
-6. **ClickPesa callback URL:** `https://your-domain/webhooks/clickpesa`.
+   - `SALES_OPEN=0` while checkout is closed
+   - For real sales later: `PAYMENT_PROVIDER=clickpesa` plus
+     `CLICKPESA_CLIENT_ID`, `CLICKPESA_API_KEY`, `CLICKPESA_CHECKSUM_SECRET`
+5. **Add the custom domain** (Render → service → Settings → Custom Domains):
+   add `storika.co.tz`; Render also adds `www` and redirects it to the apex.
+   At the DNS provider:
+   - `A` record for `@` → `216.24.57.1`
+   - `CNAME` record for `www` → `storika.onrender.com`
+   - Remove any `AAAA` records for the domain.
+   Then click **Verify** in Render. TLS is issued automatically.
+6. **ClickPesa callback URL:** `https://storika.co.tz/webhooks/clickpesa`.
 
 Notes:
 
-- `MOCK` payments are blocked on Vercel by default so a misconfigured deploy can
+- Free Render services spin down after ~15 minutes idle and take about a minute
+  to wake. That is fine while `SALES_OPEN=0`, but ClickPesa webhook deliveries
+  can time out on a sleeping instance. Move to the Starter plan ($7/month)
+  before enabling real sales.
+- Deploys are automatic: a push to `main` triggers a new build.
+- `MOCK` payments are blocked on Render by default so a misconfigured deploy can
   never unlock paid stories for free. For a private demo only, set
   `ALLOW_MOCK_PAYMENTS=1` and `PAYMENT_PROVIDER=mock`.
-- Functions run in `iad1` (US East) as configured in `vercel.json`, next to the
-  free Neon database. If you create the database in another region, set the same
-  region here so every page does not pay a cross-continent round trip.
-- Vercel Hobby is limited to personal, non-commercial projects. A site that sells
-  stories should use a Pro plan (or another host) to stay within Vercel's terms.
+- The site was previously served from Vercel Hobby; `vercel.json` and
+  `.vercelignore` remain for reference but are not used on Render. Vercel Hobby
+  does not allow commercial projects, which is why the site moved.
 
 ---
 
