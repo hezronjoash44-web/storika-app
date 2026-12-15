@@ -96,11 +96,11 @@ only.
 | `CLICKPESA_BASE_URL` | `https://api.clickpesa.com` | ClickPesa API base URL (use the sandbox URL for staging). |
 | `CLICKPESA_CLIENT_ID` | empty | Merchant client ID. |
 | `CLICKPESA_API_KEY` | empty | Merchant API key. |
-| `CLICKPESA_CHECKSUM_SECRET` | empty | Webhook HMAC secret from the ClickPesa dashboard. |
-| `CLICKPESA_CHECKSUM_HEADER` | `X-ClickPesa-Checksum` | Header carrying the webhook checksum. |
+| `CLICKPESA_CHECKSUM_SECRET` | empty | Checksum Security secret from the ClickPesa dashboard. Signs API request bodies and verifies webhook checksums. |
+| `CLICKPESA_CHECKSUM_HEADER` | `X-ClickPesa-Checksum` | Legacy webhook header fallback for raw-body HMAC signatures. |
 | `CLICKPESA_CURRENCY` | `TZS` | Payment currency. |
 | `CLICKPESA_NETWORKS` | `M-Pesa,Mixx by Yas,Airtel Money,HaloPesa` | Networks shown in checkout, in order. |
-| `CLICKPESA_STATUS_PATH` | `/third-parties/payment-status/{reference}` | Status endpoint path. |
+| `CLICKPESA_STATUS_PATH` | `/third-parties/payments/{reference}` | Status endpoint path. |
 | `CSRF_ENABLED` | `true` | Disable only in automated tests. |
 | `AUTO_CREATE_DB` | `true` | Create tables on first request; turn off when using migrations. |
 | `PAYMENT_EXPIRY_MINUTES` | `30` | Pending payments older than this are treated as expired. |
@@ -266,7 +266,10 @@ account already exists.
   persistent disk is needed. Covers bundled under `static/uploads/` are served
   as static files.
 - Set `AUTO_CREATE_DB=false` if you manage schema changes with migrations.
-- Configure the ClickPesa callback URL and keep `CLICKPESA_CHECKSUM_SECRET` secret.
+- In the ClickPesa dashboard, set the application webhook for `PAYMENT RECEIVED`
+  and `PAYMENT FAILED` to `https://storika.co.tz/webhooks/clickpesa`, turn on
+  Checksum Security, and keep `CLICKPESA_CHECKSUM_SECRET` secret. Creating the API
+  key requires ClickPesa KYC approval.
 - Back up the database: payment and access records are the source of truth for
   reader libraries.
 - Reader access is keyed to the phone number. If a reader changes number, an admin

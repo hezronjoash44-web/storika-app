@@ -90,7 +90,7 @@ class Config:
     CLICKPESA_CHECKSUM_SECRET = os.environ.get("CLICKPESA_CHECKSUM_SECRET", "")
     CLICKPESA_CURRENCY = os.environ.get("CLICKPESA_CURRENCY", "TZS")
     CLICKPESA_STATUS_PATH = os.environ.get(
-        "CLICKPESA_STATUS_PATH", "/third-parties/payment-status/{reference}"
+        "CLICKPESA_STATUS_PATH", "/third-parties/payments/{reference}"
     )
     CLICKPESA_CHECKSUM_HEADER = os.environ.get(
         "CLICKPESA_CHECKSUM_HEADER", "X-ClickPesa-Checksum"

@@ -300,9 +300,10 @@ def make_order_reference() -> str:
     """Unique, letters and numbers only (ClickPesa rejects other characters)."""
     from models import Payment
 
+    # ClickPesa limits orderReference to 20 alphanumeric characters.
     stamp = utcnow().strftime("%y%m%d%H%M%S")
     while True:
-        ref = f"STK{stamp}{secrets.token_hex(4).upper()}"
+        ref = f"STK{stamp}{secrets.token_hex(2).upper()}"
         if Payment.query.filter_by(order_reference=ref).first() is None:
             return ref
 
